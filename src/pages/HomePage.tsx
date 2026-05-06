@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { BookOpen, Brain, ChevronRight, RotateCcw, Trophy } from 'lucide-react';
+import { BookOpen, Brain, ChevronRight, Download, RotateCcw, Smartphone, Trophy, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { useStudyRecord } from '@/hooks/useStudyRecord';
+import { usePWAInstall } from '@/hooks/usePWAInstall';
 import type { VocabularyType } from '@/data/vocabulary';
 
 function AnimatedNumber({ value, suffix = '' }: { value: number; suffix?: string }) {
@@ -114,6 +115,7 @@ const VocabularyCard: React.FC<{
 const HomePage: React.FC = () => {
   const navigate = useNavigate();
   const [selectedType, setSelectedType] = useState<VocabularyType>('cet4');
+  const { canInstall, isInstalled, install, dismiss } = usePWAInstall();
 
   const handleStart = () => {
     if (selectedType) {
@@ -161,6 +163,42 @@ const HomePage: React.FC = () => {
               />
             </div>
           </div>
+
+          {/* PWA 安装提示 */}
+          {canInstall && (
+            <div className="bg-primary/5 border border-primary/20 rounded-xl p-4 mb-6">
+              <div className="flex items-start gap-3">
+                <div className="w-9 h-9 rounded-lg bg-primary text-primary-foreground flex items-center justify-center shrink-0">
+                  <Download className="w-4 h-4" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <h3 className="text-sm font-medium mb-1">安装到手机桌面</h3>
+                  <p className="text-xs text-muted-foreground text-pretty leading-relaxed mb-3">
+                    点击安装即可像原生应用一样使用，支持离线学习，更加便捷高效。
+                  </p>
+                  <div className="flex gap-2">
+                    <Button size="sm" className="h-8 text-xs rounded-lg" onClick={install}>
+                      <Smartphone className="w-3.5 h-3.5 mr-1" />
+                      立即安装
+                    </Button>
+                    <Button variant="ghost" size="sm" className="h-8 text-xs rounded-lg" onClick={dismiss}>
+                      <X className="w-3.5 h-3.5 mr-1" />
+                      暂不安装
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {isInstalled && (
+            <div className="bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-900 rounded-xl p-4 mb-6">
+              <div className="flex items-center gap-2 text-sm text-emerald-700 dark:text-emerald-400">
+                <Smartphone className="w-4 h-4" />
+                <span>已安装为桌面应用，支持离线学习</span>
+              </div>
+            </div>
+          )}
 
           {/* 功能说明 */}
           <div className="bg-muted/50 rounded-xl p-4 mb-6">
