@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, CheckCircle2, Home, XCircle, RotateCcw } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Home, RotateCcw, Volume2, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { useQuestion } from '@/hooks/useQuestion';
 import { useStudyRecord } from '@/hooks/useStudyRecord';
+import { useSpeech } from '@/hooks/useSpeech';
 import type { VocabularyType } from '@/data/vocabulary';
 
 const SlideWrapper: React.FC<{
@@ -51,6 +52,7 @@ const StudyPage: React.FC = () => {
   } = useQuestion(type);
 
   const { addResult } = useStudyRecord(type);
+  const { speak, isPlaying, isSupported } = useSpeech();
 
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
   const [answered, setAnswered] = useState(false);
@@ -179,9 +181,24 @@ const StudyPage: React.FC = () => {
           {/* Word display */}
           <div className="flex-1 flex items-center justify-center mb-8">
             <div className="text-center">
-              <h2 className="text-4xl md:text-5xl font-bold tracking-tight text-foreground mb-3">
-                {currentQuestion.word}
-              </h2>
+              <div className="flex items-center justify-center gap-3 mb-3">
+                <h2 className="text-4xl md:text-5xl font-bold tracking-tight text-foreground">
+                  {currentQuestion.word}
+                </h2>
+                {isSupported && (
+                  <button
+                    className={`shrink-0 w-10 h-10 rounded-xl flex items-center justify-center border-2 transition-colors ${
+                      isPlaying
+                        ? 'border-primary bg-primary text-primary-foreground'
+                        : 'border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground'
+                    }`}
+                    onClick={() => speak(currentQuestion.word)}
+                    title="播放发音"
+                  >
+                    <Volume2 className="w-5 h-5" />
+                  </button>
+                )}
+              </div>
               <p className="text-sm text-muted-foreground">选择正确的中文释义</p>
             </div>
           </div>
