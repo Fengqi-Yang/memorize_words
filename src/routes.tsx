@@ -1,4 +1,5 @@
-import SamplePage from './pages/SamplePage';
+import HomePage from './pages/HomePage';
+import StudyPage from './pages/StudyPage';
 import type { ReactNode } from 'react';
 
 export interface RouteConfig {
@@ -12,9 +13,15 @@ export interface RouteConfig {
 
 export const routes: RouteConfig[] = [
   {
-    name: 'Sample Page',
+    name: '首页',
     path: '/',
-    element: <SamplePage />,
+    element: <HomePage />,
+    public: true,
+  },
+  {
+    name: '学习',
+    path: '/study',
+    element: <StudyPage />,
     public: true,
   }
 ];
