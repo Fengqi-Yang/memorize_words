@@ -11,7 +11,7 @@ const SlideWrapper: React.FC<{
   children: React.ReactNode;
   keyProp: string | number;
 }> = ({ children, keyProp }) => {
-  const [animate, setAnimate] = useState(true);
+  const [animate, setAnimate] = useState(false);
   const prevKey = useRef(keyProp);
 
   useEffect(() => {
