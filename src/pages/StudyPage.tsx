@@ -4,9 +4,11 @@ import { ArrowLeft, CheckCircle2, Home, RotateCcw, Volume2, XCircle } from 'luci
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { useQuestion } from '@/hooks/useQuestion';
-import { useStudyRecord } from '@/hooks/useStudyRecord';
 import { useSpeech } from '@/hooks/useSpeech';
+import { useAuth } from '@/contexts/AuthContext';
+import { getStudyProgress, recordAnswer } from '@/services/studyService';
 import type { VocabularyType } from '@/data/vocabulary';
+import type { StudyProgress } from '@/services/studyService';
 
 const SlideWrapper: React.FC<{
   children: React.ReactNode;
@@ -51,17 +53,22 @@ const StudyPage: React.FC = () => {
     progress,
   } = useQuestion(type);
 
-  const { addResult } = useStudyRecord(type);
+  const { user } = useAuth();
   const { speak, isPlaying, isSupported } = useSpeech();
+  const [studyProgress, setStudyProgress] = useState<StudyProgress | null>(null);
 
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
   const [answered, setAnswered] = useState(false);
   const [isCorrect, setIsCorrect] = useState(false);
   const [questionKey, setQuestionKey] = useState(0);
   const hasProcessed = useRef(false);
-
-  // 防止快速重复点击
   const isProcessing = useRef(false);
+
+  // 加载云端学习记录
+  useEffect(() => {
+    if (!user) return;
+    getStudyProgress(user.id, type).then(setStudyProgress);
+  }, [user, type]);
 
   const handleSelect = useCallback(
     (index: number) => {
@@ -75,14 +82,18 @@ const StudyPage: React.FC = () => {
       setAnswered(true);
       setIsCorrect(correct);
 
-      // 记录结果
-      addResult(currentQuestion.word, correct);
+      // 记录结果到云端
+      if (user) {
+        recordAnswer(user.id, type, currentQuestion.word, correct).then((progress) => {
+          if (progress) setStudyProgress(progress);
+        });
+      }
 
       setTimeout(() => {
         isProcessing.current = false;
       }, 300);
     },
-    [answered, currentQuestion, addResult]
+    [answered, currentQuestion, user, type]
   );
 
   const handleNext = useCallback(() => {

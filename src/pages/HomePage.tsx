@@ -1,11 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { BookOpen, Brain, ChevronRight, Download, RotateCcw, Smartphone, Trophy, X } from 'lucide-react';
+import { BookOpen, Brain, ChevronRight, Download, LogOut, RotateCcw, Smartphone, Trophy, User, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { useStudyRecord } from '@/hooks/useStudyRecord';
+import { useAuth } from '@/contexts/AuthContext';
 import { usePWAInstall } from '@/hooks/usePWAInstall';
+import { getStudyProgress } from '@/services/studyService';
 import type { VocabularyType } from '@/data/vocabulary';
+import type { StudyProgress } from '@/services/studyService';
 
 function AnimatedNumber({ value, suffix = '' }: { value: number; suffix?: string }) {
   const [display, setDisplay] = useState(0);
@@ -47,9 +49,15 @@ const VocabularyCard: React.FC<{
   icon: React.ReactNode;
   isSelected: boolean;
   onSelect: () => void;
-}> = ({ type, label, desc, icon, isSelected, onSelect }) => {
-  const { studiedCount, accuracy, resetRecord, record } = useStudyRecord(type);
-  const hasRecord = record.totalAnswered > 0;
+  progress: StudyProgress | null;
+  onReset: () => void;
+}> = ({ type, label, desc, icon, isSelected, onSelect, progress, onReset }) => {
+  const studiedCount = progress?.studied_words?.length ?? 0;
+  const accuracy =
+    progress && progress.total_answered > 0
+      ? Math.round((progress.total_correct / progress.total_answered) * 100)
+      : 0;
+  const hasRecord = (progress?.total_answered ?? 0) > 0;
 
   return (
     <Card
@@ -99,7 +107,7 @@ const VocabularyCard: React.FC<{
               className="mt-3 text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 transition-colors"
               onClick={(e) => {
                 e.stopPropagation();
-                resetRecord();
+                onReset();
               }}
             >
               <RotateCcw className="w-3 h-3" />
@@ -114,8 +122,47 @@ const VocabularyCard: React.FC<{
 
 const HomePage: React.FC = () => {
   const navigate = useNavigate();
+  const { user, profile, signOut } = useAuth();
   const [selectedType, setSelectedType] = useState<VocabularyType>('cet4');
   const { canInstall, isInstalled, install, dismiss } = usePWAInstall();
+
+  const [cet4Progress, setCet4Progress] = useState<StudyProgress | null>(null);
+  const [cet6Progress, setCet6Progress] = useState<StudyProgress | null>(null);
+
+  // 加载云端学习记录
+  useEffect(() => {
+    if (!user) return;
+    getStudyProgress(user.id, 'cet4').then(setCet4Progress);
+    getStudyProgress(user.id, 'cet6').then(setCet6Progress);
+  }, [user]);
+
+  const handleReset = async (type: VocabularyType) => {
+    if (!user) return;
+    const { upsertStudyProgress } = await import('@/services/studyService');
+    await upsertStudyProgress(user.id, type, {
+      total_answered: 0,
+      total_correct: 0,
+      studied_words: [],
+      correct_words: [],
+    });
+    if (type === 'cet4') {
+      setCet4Progress({
+        ...cet4Progress,
+        total_answered: 0,
+        total_correct: 0,
+        studied_words: [],
+        correct_words: [],
+      } as StudyProgress);
+    } else {
+      setCet6Progress({
+        ...cet6Progress,
+        total_answered: 0,
+        total_correct: 0,
+        studied_words: [],
+        correct_words: [],
+      } as StudyProgress);
+    }
+  };
 
   const handleStart = () => {
     if (selectedType) {
@@ -123,18 +170,44 @@ const HomePage: React.FC = () => {
     }
   };
 
+  const handleLogout = async () => {
+    await signOut();
+    navigate('/login');
+  };
+
   return (
     <div className="flex flex-col min-h-screen bg-background">
       {/* Header */}
-      <header className="w-full py-8 px-4">
-        <div className="max-w-md mx-auto text-center">
-          <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-primary text-primary-foreground mb-4 shadow-sm">
-            <Brain className="w-7 h-7" />
+      <header className="w-full py-6 px-4">
+        <div className="max-w-md mx-auto">
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-3">
+              <div className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-primary text-primary-foreground shadow-sm">
+                <Brain className="w-5 h-5" />
+              </div>
+              <div>
+                <h1 className="text-lg font-bold">英语单词学习</h1>
+                <p className="text-xs text-muted-foreground">四六级备考助手</p>
+              </div>
+            </div>
+            {user && (
+              <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1.5 text-sm text-muted-foreground bg-muted px-3 py-1.5 rounded-lg">
+                  <User className="w-3.5 h-3.5" />
+                  <span>{profile?.phone?.replace(/(\d{3})\d{4}(\d{4})/, '$1****$2') || '已登录'}</span>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-9 w-9 rounded-lg"
+                  onClick={handleLogout}
+                  title="退出登录"
+                >
+                  <LogOut className="w-4 h-4" />
+                </Button>
+              </div>
+            )}
           </div>
-          <h1 className="text-2xl font-bold text-balance mb-2">英语单词学习</h1>
-          <p className="text-sm text-muted-foreground text-pretty">
-            选择词库，开始你的背单词之旅
-          </p>
         </div>
       </header>
 
@@ -152,6 +225,8 @@ const HomePage: React.FC = () => {
                 icon={<BookOpen className="w-5 h-5" />}
                 isSelected={selectedType === 'cet4'}
                 onSelect={() => setSelectedType('cet4')}
+                progress={cet4Progress}
+                onReset={() => handleReset('cet4')}
               />
               <VocabularyCard
                 type="cet6"
@@ -160,6 +235,8 @@ const HomePage: React.FC = () => {
                 icon={<BookOpen className="w-5 h-5" />}
                 isSelected={selectedType === 'cet6'}
                 onSelect={() => setSelectedType('cet6')}
+                progress={cet6Progress}
+                onReset={() => handleReset('cet6')}
               />
             </div>
           </div>

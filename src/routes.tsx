@@ -1,5 +1,6 @@
 import HomePage from './pages/HomePage';
 import StudyPage from './pages/StudyPage';
+import LoginPage from './pages/LoginPage';
 import type { ReactNode } from 'react';
 
 export interface RouteConfig {
@@ -13,15 +14,21 @@ export interface RouteConfig {
 
 export const routes: RouteConfig[] = [
   {
+    name: '登录',
+    path: '/login',
+    element: <LoginPage />,
+    public: true,
+  },
+  {
     name: '首页',
     path: '/',
     element: <HomePage />,
-    public: true,
+    public: false,
   },
   {
     name: '学习',
     path: '/study',
     element: <StudyPage />,
-    public: true,
+    public: false,
   }
 ];
